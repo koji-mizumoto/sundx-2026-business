@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUN DX 2026年度 事業計画 収支シミュレーター</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&display=swap');
+:root{
+  --navy:#1a3353;--navy-light:#2a4a7a;--white:#fff;
+  --gray-50:#f7f8fb;--gray-100:#edf0f5;--gray-200:#dde2ec;--gray-300:#b8c1d4;--gray-500:#6b7a94;--gray-700:#374a6b;
+  --accent:#2563eb;--accent-light:#3b82f6;
+  --green:#059669;--green-bg:#ecfdf5;--red:#dc2626;--red-bg:#fef2f2;--orange:#d97706;--purple:#7c3aed;
+  --shadow:0 1px 3px rgba(0,0,0,.08);--shadow-lg:0 10px 15px rgba(0,0,0,.1);
+  --radius:8px;--radius-lg:12px;
+  --font-serif:"Noto Serif JP","Yu Mincho","游明朝",serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--font-serif);background:var(--gray-50);color:var(--navy);line-height:1.6;font-size:14px;}
+.header{background:linear-gradient(135deg,var(--navy),var(--navy-light));color:var(--white);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-lg);}
+.header h1{font-size:17px;font-weight:700;}
+.header-sub{font-size:11px;opacity:.7;margin-top:2px;}
+.header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.btn{padding:8px 16px;border:none;border-radius:var(--radius);cursor:pointer;font-size:12px;font-weight:700;font-family:var(--font-serif);transition:all .2s;}
+.btn-outline{background:transparent;color:var(--white);border:1px solid rgba(255,255,255,.4);}
+.btn-outline:hover{background:rgba(255,255,255,.1);}
+.container{max-width:1200px;margin:0 auto;padding:20px;}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px;}
+.kpi-card{background:var(--white);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow);border-left:4px solid var(--accent);}
+.kpi-card.green{border-left-color:var(--green);}
+.kpi-card.red{border-left-color:var(--red);}
+.kpi-card.orange{border-left-color:var(--orange);}
+.kpi-card.purple{border-left-color:var(--purple);}
+.kpi-label{font-size:11px;color:var(--gray-500);font-weight:700;margin-bottom:4px;}
+.kpi-value{font-size:22px;font-weight:700;}
+.kpi-sub{font-size:10px;color:var(--gray-500);margin-top:3px;}
+.negative{color:var(--red);}
+.positive{color:var(--green);}
+.section{background:var(--white);border-radius:var(--radius-lg);padding:22px;box-shadow:var(--shadow);margin-bottom:18px;}
+.section-title{font-size:15px;font-weight:700;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--gray-100);}
+.chart-container{position:relative;height:340px;margin:10px 0;}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.chart-grid .chart-container{height:280px;}
+.data-table{width:100%;border-collapse:collapse;font-size:12px;}
+.data-table th,.data-table td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--gray-100);}
+.data-table th{background:var(--gray-50);font-weight:700;color:var(--gray-700);text-align:left;position:sticky;top:0;}
+.data-table th:not(:first-child){text-align:right;}
+.data-table td:first-child{text-align:left;font-weight:600;}
+.data-table .bold-row{font-weight:700;border-top:2px solid var(--gray-300);background:var(--gray-50);}
+
+/* Controls */
+.controls{background:var(--white);border-radius:var(--radius-lg);padding:22px;box-shadow:var(--shadow);margin-bottom:18px;border-left:4px solid var(--accent);}
+.control-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;}
+.control-group{margin-bottom:12px;}
+.control-group label{display:block;font-size:11px;font-weight:700;color:var(--gray-700);margin-bottom:4px;}
+.control-group input[type=range]{width:100%;margin:4px 0;}
+.control-value{font-size:13px;font-weight:700;color:var(--accent);float:right;}
+.control-sub{font-size:10px;color:var(--gray-500);}
+.divider{border:none;border-top:1px solid var(--gray-200);margin:16px 0;}
+@media(max-width:768px){.chart-grid{grid-template-columns:1fr;}.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+@media print{.controls{display:none;}.header{position:static;}.btn{display:none!important;}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>SUN DX 2026年度 事業計画 収支シミュレーター</h1>
+    <div class="header-sub">SUN Digital Transformation株式会社 &mdash; 単年度収支シミュレーション</div>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-outline" onclick="window.print()">印刷</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <div class="controls">
+    <div class="section-title">パラメータ設定</div>
+
+    <h3 style="font-size:13px;color:var(--accent);margin-bottom:12px;">売上パラメータ</h3>
+    <div class="control-grid">
+      <div class="control-group">
+        <label>キタキャリ 企業獲得数 <span class="control-value" id="v_companies"></span></label>
+        <input type="range" id="s_companies" min="3" max="15" step="1" value="10">
+        <div class="control-sub">1社あたり年間2件×100万円の紹介手数料</div>
+      </div>
+      <div class="control-group">
+        <label>キタキャリ 1社あたり年間紹介件数 <span class="control-value" id="v_referrals"></span></label>
+        <input type="range" id="s_referrals" min="1" max="5" step="1" value="2">
+        <div class="control-sub">1件あたり紹介手数料100万円</div>
+      </div>
+      <div class="control-group">
+        <label>障がい者雇用顧問 獲得社数 <span class="control-value" id="v_advisory"></span></label>
+        <input type="range" id="s_advisory" min="0" max="5" step="1" value="1">
+        <div class="control-sub">月50万円/社、10月開始想定（6ヶ月分計上）</div>
+      </div>
+      <div class="control-group">
+        <label>顧問 月額単価（万円） <span class="control-value" id="v_advisory_price"></span></label>
+        <input type="range" id="s_advisory_price" min="20" max="100" step="5" value="50">
+      </div>
+      <div class="control-group">
+        <label>AIテックキャンプ セット数 <span class="control-value" id="v_camp_sets"></span></label>
+        <input type="range" id="s_camp_sets" min="0" max="10" step="1" value="5">
+        <div class="control-sub">1セット＝1地域での開催</div>
+      </div>
+      <div class="control-group">
+        <label>AIテックキャンプ 1セットあたりスポンサー収入（万円） <span class="control-value" id="v_camp_revenue"></span></label>
+        <input type="range" id="s_camp_revenue" min="300" max="2000" step="50" value="1000">
+      </div>
+    </div>
+
+    <hr class="divider">
+    <h3 style="font-size:13px;color:var(--accent);margin-bottom:12px;">経費パラメータ</h3>
+    <div class="control-grid">
+      <div class="control-group">
+        <label>SNS広告 月額（万円） <span class="control-value" id="v_sns"></span></label>
+        <input type="range" id="s_sns" min="0" max="100" step="5" value="50">
+        <div class="control-sub">現行：月100万円（求職者80万+企業20万）</div>
+      </div>
+      <div class="control-group">
+        <label>AIテックキャンプ 1セット運営費（万円） <span class="control-value" id="v_camp_cost"></span></label>
+        <input type="range" id="s_camp_cost" min="50" max="300" step="10" value="120">
+        <div class="control-sub">会場費・旅費・機材等</div>
+      </div>
+      <div class="control-group">
+        <label>泉氏 月額報酬（万円） <span class="control-value" id="v_izumi"></span></label>
+        <input type="range" id="s_izumi" min="10" max="50" step="5" value="20">
+      </div>
+      <div class="control-group">
+        <label>田村氏 契約月数（4月〜） <span class="control-value" id="v_tamura"></span></label>
+        <input type="range" id="s_tamura" min="0" max="12" step="1" value="4">
+        <div class="control-sub">月50万円。現行：4ヶ月（4〜7月）</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="section">
+      <div class="section-title">売上構成</div>
+      <div class="chart-container"><canvas id="c-revenue"></canvas></div>
+    </div>
+    <div class="section">
+      <div class="section-title">経費構成</div>
+      <div class="chart-container"><canvas id="c-expense"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">損益計算書</div>
+    <div id="tbl-pl"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">売上 vs 経費</div>
+    <div class="chart-container"><canvas id="c-compare"></canvas></div>
+  </div>
+</div>
+
+<script>
+const charts = {};
+
+// Fixed costs (annual, 万円)
+const FIXED = {
+  oshima: 1200,       // 役員報酬（大島CSO）
+  mizumoto: 1200,     // 役員報酬（水元COO）
+  otori: 360,         // 大鳥氏給料
+  socialIns: 414,     // 法定福利費
+  jinjibu: 53,        // 日本の人事部
+  cloudsign: 15,      // クラウドサイン
+  kitacariMaint: 60,  // キタキャリシステム保守
+  techlitMaint: 60,   // テックリート保守
+  server: 8,          // レンタルサーバー
+  travel: 120,        // 旅費交通費
+  comm: 22,           // 通信費合計
+  aiTool: 48,         // AIツール
+  aiBiz: 100,         // AI関連事業費
+  consumables: 1,     // 消耗品費
+  pr: 100             // 全社共通広報費
+};
+
+function getVal(id) { return parseFloat(document.getElementById(id).value); }
+
+function calculate() {
+  // Revenue
+  const companies = getVal('s_companies');
+  const referrals = getVal('s_referrals');
+  const advisoryCount = getVal('s_advisory');
+  const advisoryPrice = getVal('s_advisory_price');
+  const campSets = getVal('s_camp_sets');
+  const campRevenue = getVal('s_camp_revenue');
+
+  // Expense params
+  const snsMontly = getVal('s_sns');
+  const campCostPerSet = getVal('s_camp_cost');
+  const izumiMonthly = getVal('s_izumi');
+  const tamuraMonths = getVal('s_tamura');
+
+  // --- Revenue calculation ---
+  // キタキャリ: 月按分方式。企業は6月頃から順次獲得、翌月から計上
+  // 企業獲得タイムライン（スライドの売上計上ルールに準拠）:
+  //   6月獲得→7月計上開始（残9ヶ月）を起点に、2社ごとに2ヶ月ずつ後ろにずれる
+  //   1〜3社目: 9ヶ月, 4〜5社目: 7ヶ月, 6〜7社目: 5ヶ月, 8〜9社目: 3ヶ月, 10〜11社目: 1ヶ月, ...
+  const monthSlots = [9,9,9, 7,7, 5,5, 3,3, 1,1, 0,0,0,0]; // 最大15社分
+  let kitacariReferral = 0;
+  const monthPerCompany = referrals * 100 / 12; // 1社あたりの月按分額
+  for (let i = 0; i < companies && i < monthSlots.length; i++) {
+    kitacariReferral += monthPerCompany * monthSlots[i];
+  }
+  kitacariReferral = Math.round(kitacariReferral);
+
+  // 障がい者雇用顧問: 10月開始、6ヶ月分
+  const advisoryRevenue = advisoryCount * advisoryPrice * 6;
+
+  // AIテックキャンプ
+  const campTotalRevenue = campSets * campRevenue;
+
+  const totalRevenue = kitacariReferral + advisoryRevenue + campTotalRevenue;
+
+  // --- Expense calculation ---
+  const personnel = FIXED.oshima + FIXED.mizumoto + FIXED.otori + FIXED.socialIns;
+  const snsAnnual = snsMontly * 12;
+  const izumiAnnual = izumiMonthly * 12;
+  const tamuraTotal = tamuraMonths * 50;
+  const campCostTotal = campSets * campCostPerSet;
+
+  const salesExpense = tamuraTotal + izumiAnnual + snsAnnual + FIXED.jinjibu + FIXED.cloudsign;
+  const systemMaint = FIXED.kitacariMaint + FIXED.techlitMaint + FIXED.server;
+  const general = FIXED.travel + FIXED.comm + FIXED.aiTool + FIXED.aiBiz + FIXED.consumables + FIXED.pr;
+  const totalExpense = personnel + salesExpense + systemMaint + general + campCostTotal;
+
+  const profit = totalRevenue - totalExpense;
+
+  return {
+    // Revenue breakdown
+    kitacariReferral, advisoryRevenue, campTotalRevenue, totalRevenue,
+    // Expense breakdown
+    personnel, snsAnnual, izumiAnnual, tamuraTotal, salesExpense,
+    systemMaint, general, campCostTotal, totalExpense,
+    // P&L
+    profit,
+    // Params for display
+    companies, referrals, advisoryCount, advisoryPrice, campSets, campRevenue,
+    snsMontly, campCostPerSet, izumiMonthly, tamuraMonths
+  };
+}
+
+function fmt(v) {
+  const n = Math.round(v);
+  return n.toLocaleString('ja-JP');
+}
+
+function renderKPI(r) {
+  const cls = r.profit >= 0 ? 'positive' : 'negative';
+  const profitLabel = r.profit >= 0 ? '黒字' : '赤字';
+  const margin = r.totalRevenue > 0 ? (r.profit / r.totalRevenue * 100).toFixed(1) : '0.0';
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">売上高</div><div class="kpi-value">${fmt(r.totalRevenue)} 万円</div><div class="kpi-sub">一人当たり: ${fmt(Math.round(r.totalRevenue/3))} 万円</div></div>
+    <div class="kpi-card ${r.profit>=0?'green':'red'}"><div class="kpi-label">営業損益</div><div class="kpi-value ${cls}">${r.profit>=0?'+':''}${fmt(r.profit)} 万円</div><div class="kpi-sub">${profitLabel}（営業利益率: ${margin}%）</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">経費合計</div><div class="kpi-value">${fmt(r.totalExpense)} 万円</div><div class="kpi-sub">人件費: ${fmt(r.personnel)} 万円（${(r.personnel/r.totalExpense*100).toFixed(0)}%）</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">労働分配率</div><div class="kpi-value">${r.totalRevenue>0?(r.personnel/r.totalRevenue*100).toFixed(1):'--'}%</div><div class="kpi-sub">人件費 ÷ 売上高（適正: 40〜60%）</div></div>
+  `;
+}
+
+function renderPL(r) {
+  const rows = [
+    {label:'売上高', items:[
+      {name:'キタキャリ 紹介手数料', val:r.kitacariReferral, note:`${r.companies}社×年${r.referrals}件×100万（6月〜順次獲得・月按分）`},
+      {name:'障がい者雇用顧問', val:r.advisoryRevenue, note:`${r.advisoryCount}社×月${r.advisoryPrice}万×6ヶ月`},
+      {name:'AIテックキャンプ スポンサー収入', val:r.campTotalRevenue, note:`${r.campSets}セット×${r.campRevenue}万`},
+    ], total:r.totalRevenue},
+    {label:'経費', items:[
+      {name:'役員報酬（大島CSO）', val:FIXED.oshima, note:'月100万×12'},
+      {name:'役員報酬（水元COO）', val:FIXED.mizumoto, note:'月100万×12'},
+      {name:'大鳥氏 給料', val:FIXED.otori, note:'月30万×12'},
+      {name:'法定福利費', val:FIXED.socialIns, note:'社保15%'},
+      {name:'田村氏報酬', val:r.tamuraTotal, note:`月50万×${r.tamuraMonths}ヶ月`},
+      {name:'泉氏報酬', val:r.izumiAnnual, note:`月${r.izumiMonthly}万×12`},
+      {name:'SNS広告', val:r.snsAnnual, note:`月${r.snsMontly}万×12`},
+      {name:'日本の人事部', val:FIXED.jinjibu, note:'月4.4万×12'},
+      {name:'クラウドサイン', val:FIXED.cloudsign, note:'月1.21万×12'},
+      {name:'システム保守等', val:r.systemMaint, note:'キタキャリ+テックリート+サーバー'},
+      {name:'全社共通（旅費・通信・AI等）', val:r.general, note:'旅費120+通信22+AI148+広報100+消耗品1'},
+      {name:'AIテックキャンプ 運営費', val:r.campCostTotal, note:`${r.campSets}セット×${r.campCostPerSet}万`},
+    ], total:r.totalExpense},
+  ];
+
+  let html = '<table class="data-table"><thead><tr><th>項目</th><th>金額（万円）</th><th style="text-align:left;">備考</th></tr></thead><tbody>';
+  rows.forEach(sec => {
+    html += `<tr class="bold-row"><td>${sec.label}</td><td class="${sec===rows[0]?'positive':'negative'}">${fmt(sec.total)}</td><td></td></tr>`;
+    sec.items.forEach(item => {
+      html += `<tr><td style="padding-left:24px;">${item.name}</td><td>${fmt(item.val)}</td><td style="text-align:left;font-size:11px;color:var(--gray-500);">${item.note}</td></tr>`;
+    });
+  });
+  const cls = r.profit >= 0 ? 'positive' : 'negative';
+  html += `<tr class="bold-row"><td>営業損益</td><td class="${cls}">${r.profit>=0?'+':''}${fmt(r.profit)}</td><td></td></tr>`;
+  html += '</tbody></table>';
+  document.getElementById('tbl-pl').innerHTML = html;
+}
+
+function renderCharts(r) {
+  // Revenue chart
+  const revData = {
+    labels: ['キタキャリ\n紹介手数料','障がい者雇用\n顧問','AIテックキャンプ\nスポンサー'],
+    datasets: [{
+      data: [r.kitacariReferral, r.advisoryRevenue, r.campTotalRevenue],
+      backgroundColor: ['#2563eb','#7c3aed','#059669'],
+      borderWidth: 0,
+      borderRadius: 4
+    }]
+  };
+  if (charts.revenue) charts.revenue.destroy();
+  charts.revenue = new Chart(document.getElementById('c-revenue'), {
+    type: 'bar',
+    data: revData,
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.parsed.y.toLocaleString()} 万円`}}},
+      scales: {y:{beginAtZero:true,ticks:{callback:v=>v.toLocaleString()+'万'}}}
+    }
+  });
+
+  // Expense chart
+  const expLabels = ['人件費','SNS広告','営業費\n(泉氏+田村氏)','日本の人事部\n+クラウドサイン','システム保守','全社共通','AIテックキャンプ\n運営費'];
+  const expValues = [r.personnel, r.snsAnnual, r.izumiAnnual+r.tamuraTotal, FIXED.jinjibu+FIXED.cloudsign, r.systemMaint, r.general, r.campCostTotal];
+  if (charts.expense) charts.expense.destroy();
+  charts.expense = new Chart(document.getElementById('c-expense'), {
+    type: 'bar',
+    data: {
+      labels: expLabels,
+      datasets: [{data:expValues,backgroundColor:['#dc2626','#f59e0b','#f97316','#8b5cf6','#6b7280','#374a6b','#059669'],borderWidth:0,borderRadius:4}]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.parsed.y.toLocaleString()} 万円`}}},
+      scales: {y:{beginAtZero:true,ticks:{callback:v=>v.toLocaleString()+'万'}}}
+    }
+  });
+
+  // Compare chart
+  if (charts.compare) charts.compare.destroy();
+  charts.compare = new Chart(document.getElementById('c-compare'), {
+    type: 'bar',
+    data: {
+      labels: ['売上高','経費合計','営業損益'],
+      datasets: [{
+        data: [r.totalRevenue, r.totalExpense, r.profit],
+        backgroundColor: [
+          '#2563eb',
+          '#dc2626',
+          r.profit >= 0 ? '#059669' : '#dc2626'
+        ],
+        borderWidth: 0, borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.parsed.y.toLocaleString()} 万円`}}},
+      scales: {y:{ticks:{callback:v=>v.toLocaleString()+'万'}}}
+    }
+  });
+}
+
+function update() {
+  // Update display values
+  document.getElementById('v_companies').textContent = getVal('s_companies') + '社';
+  document.getElementById('v_referrals').textContent = getVal('s_referrals') + '件';
+  document.getElementById('v_advisory').textContent = getVal('s_advisory') + '社';
+  document.getElementById('v_advisory_price').textContent = getVal('s_advisory_price') + '万円';
+  document.getElementById('v_camp_sets').textContent = getVal('s_camp_sets') + 'セット';
+  document.getElementById('v_camp_revenue').textContent = getVal('s_camp_revenue') + '万円';
+  document.getElementById('v_sns').textContent = getVal('s_sns') + '万円';
+  document.getElementById('v_camp_cost').textContent = getVal('s_camp_cost') + '万円';
+  document.getElementById('v_izumi').textContent = getVal('s_izumi') + '万円';
+  document.getElementById('v_tamura').textContent = getVal('s_tamura') + 'ヶ月';
+
+  const r = calculate();
+  renderKPI(r);
+  renderPL(r);
+  renderCharts(r);
+}
+
+// Attach listeners
+document.querySelectorAll('input[type=range]').forEach(el => {
+  el.addEventListener('input', update);
+});
+
+// Initial render
+update();
+</script>
+</body>
+</html>
